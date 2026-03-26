@@ -1,0 +1,79 @@
+# GPi Case 2 - CM5 LCDモード (ベストエフォート)
+# ============================================================
+# 目的: CM5でGPi Case 2の内蔵LCD (640x480 DPI) に表示する
+#
+# 移植方針:
+#   - レガシーDPI設定 → KMSベースの vc4-kms-dpi-generic オーバーレイに置換
+#   - 旧dpi24.dtbo → 不使用（RP1のpinctrl非対応のため）
+#   - dwc2 → CM5ではxHCIが標準、省略
+#   - PWMオーディオ → CM5未対応、一旦無効
+#
+# 元のLCDタイミング (hdmi_timings から変換):
+#   640x480 @ ~60Hz, pixel clock 24MHz
+#   H: active=640, fp=41, sync=40, bp=41 (total=762)
+#   V: active=480, fp=18, sync=9, bp=18 (total=525)
+#   Sync polarity: positive (active high)
+#
+# 元のDPIフォーマット:
+#   dpi_output_format=0x00016 → 18bit RGB666, output_enable=GPIO
+#   dpi24.dtbo → 24本のGPIOピン使用 (RGB666を24ピンにパディング)
+#   → KMS相当: rgb666-padhi
+#
+# トラブルシューティング:
+#   映像が出ない場合の試行順序:
+#   1. rgb666-padhi → rgb888 に変更してみる
+#   2. hsync-invert / vsync-invert を追加してみる
+#   3. clock-frequency を微調整 (23500000～25000000)
+#   4. SSHで dmesg | grep -i dpi を確認
+# ============================================================
+
+# --- 基本設定 (全モデル暗黙の [all]) ---
+
+# オーディオ無効 (CM5ではPWMオーディオ非対応)
+dtparam=audio=off
+
+# --- Pi 4 / CM4 セクション (既存互換性維持) ---
+[pi4]
+dtoverlay=vc4-fkms-v3d
+max_framebuffers=2
+dtoverlay=dwc2,dr_mode=host
+
+# --- CM5 セクション ---
+[cm5]
+# KMSドライバ (Pi5世代)
+dtoverlay=vc4-kms-v3d-pi5
+
+# DPI LCD出力: vc4-kms-dpi-generic オーバーレイ
+# (旧 dpi24.dtbo + enable_dpi_lcd + dpi_group/dpi_mode の代替)
+dtoverlay=vc4-kms-dpi-generic
+
+# --- パネルタイミング (元の hdmi_timings=640 0 41 40 41 480 0 18 9 18 ... 24000000 から変換) ---
+dtparam=hactive=640,hfp=41,hsync=40,hbp=41
+dtparam=vactive=480,vfp=18,vsync=9,vbp=18
+dtparam=clock-frequency=24000000
+
+# --- カラーフォーマット ---
+# GPi Case 2は18bit RGB666 (24本DPIピンにパディング)
+dtparam=rgb666-padhi
+
+# --- 同期極性 ---
+# 元の設定では正極性 (active high) = KMSデフォルト
+# 映像が乱れる場合はコメントを外して反転を試す:
+#dtparam=hsync-invert
+#dtparam=vsync-invert
+
+# --- ピクセルクロック極性 ---
+# 画面にノイズが出る場合に試す:
+#dtparam=pixclk-invert
+
+# --- CM5ではxHCIが標準。dwc2不要 ---
+
+# --- 全モデル共通 ---
+[all]
+overscan_scale=1
+
+# --- 表示回転 ---
+# KMSでは display_rotate は無効。回転が必要な場合は:
+#   コンソール: /boot/cmdline.txt に video=Composite-1:640x480@60,rotate=0
+#   X11: xrandr --output DPI-1 --rotate normal
+#   Wayland: wlr-randr 等で設定
