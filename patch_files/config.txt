@@ -1,84 +1,88 @@
-# For more options and information see
-# http://rpf.io/configtxt
-# Some settings may impact device functionality. See link above for details
+# GPi Case 2 - CM5 LCDモード (ベストエフォート)
+# ============================================================
+# 目的: CM5でGPi Case 2の内蔵LCD (640x480 DPI) に表示する
+#
+# 移植方針:
+#   - レガシーDPI設定 → KMSベースの vc4-kms-dpi-generic オーバーレイに置換
+#   - 旧dpi24.dtbo → 不使用（RP1のpinctrl非対応のため）
+#   - dwc2 → CM5ではxHCIが標準、省略
+#   - PWMオーディオ → audremap で GPIO 18/19 に割り当て (LCD非使用ピン)
+#
+# 元のLCDタイミング (hdmi_timings から変換):
+#   640x480 @ ~60Hz, pixel clock 24MHz
+#   H: active=640, fp=41, sync=40, bp=41 (total=762)
+#   V: active=480, fp=18, sync=9, bp=18 (total=525)
+#   Sync polarity: positive (active high)
+#
+# 元のDPIフォーマット:
+#   dpi_output_format=0x00016 → 18bit RGB666, output_enable=GPIO
+#   dpi24.dtbo → 24本のGPIOピン使用 (RGB666を24ピンにパディング)
+#   → KMS相当: rgb666-padhi
+#
+# トラブルシューティング:
+#   映像が出ない場合の試行順序:
+#   1. SSHで dmesg | grep -E 'dpi|pinctrl|drm' を確認 (pinmuxエラー有無)
+#   2. rgb666-padhi → rgb888 に変更してみる
+#   3. hsync-invert のみ有効化 (改善しなければ vsync-invert に切替。両方同時は最終手段)
+#   4. ノイズがある場合 → pixclk-invert を試す
+#   5. clock-frequency を微調整 (23500000～25000000)
+# ============================================================
 
-# uncomment if you get no picture on HDMI for a default "safe" mode
-#hdmi_safe=1
+# --- 基本設定 (全モデル暗黙の [all]) ---
 
-# uncomment this if your display has a black border of unused pixels visible
-# and your display can output without overscan
-#disable_overscan=1
+# オーディオ有効 (Pi4: 標準PWM, CM5: audremap経由)
+dtparam=audio=on
 
-# uncomment the following to adjust overscan. Use positive numbers if console
-# goes off screen, and negative if there is too much border
-#overscan_left=16
-#overscan_right=16
-#overscan_top=16
-#overscan_bottom=16
-
-# uncomment to force a console size. By default it will be display's size minus
-# overscan.
-#framebuffer_width=1280
-#framebuffer_height=720
-
-# uncomment if hdmi display is not detected and composite is being output
-#hdmi_force_hotplug=1
-
-# uncomment to force a specific HDMI mode (this will force VGA)
-#hdmi_group=1
-#hdmi_mode=1
-
-# uncomment to force a HDMI mode rather than DVI. This can make audio work in
-# DMT (computer monitor) modes
-#hdmi_drive=2
-
-# uncomment to increase signal to HDMI, if you have interference, blanking, or
-# no display
-#config_hdmi_boost=4
-
-# uncomment for composite PAL
-#sdtv_mode=2
-
-#uncomment to overclock the arm. 700 MHz is the default.
-#arm_freq=800
-
-# Uncomment some or all of these to enable the optional hardware interfaces
-#dtparam=i2c_arm=on
-#dtparam=i2s=on
-#dtparam=spi=on
-
-# Uncomment this to enable infrared communication.
-#dtoverlay=gpio-ir,gpio_pin=17
-#dtoverlay=gpio-ir-tx,gpio_pin=18
-
-# Additional overlays and parameters are documented /boot/overlays/README
-
-# Enable audio (loads snd_bcm2835)
-dtparam=audio=off
-
-display_rotate=0
-dtoverlay=dpi24
-overscan_left=0
-overscan_right=0
-overscan_top=0
-overscan_bottom=0
-framebuffer_width=640
-framebuffer_height=480
-#framebuffer_depth=8
-enable_dpi_lcd=1
-display_default_lcd=1
-dpi_group=2
-dpi_mode=87
-dpi_output_format=0x00016
-hdmi_timings=640 0 41 40 41 480 0 18 9 18 0 0 0 60 0 24000000 1   #80hz
-#hdmi_timings=640 0 20 1 20 480 0 1 1 2 0 0 0 60 0 24000000 1  #59hz
-
+# --- Pi 4 / CM4 セクション (既存互換性維持) ---
 [pi4]
-# Enable DRM VC4 V3D driver on top of the dispmanx display stack
 dtoverlay=vc4-fkms-v3d
 max_framebuffers=2
-
-[all]
-#dtoverlay=vc4-fkms-v3d
-overscan_scale=1
 dtoverlay=dwc2,dr_mode=host
+
+# --- CM5 セクション ---
+[cm5]
+# KMSドライバ (Pi5世代)
+dtoverlay=vc4-kms-v3d-pi5
+
+# DPI LCD出力: vc4-kms-dpi-generic オーバーレイ
+# (旧 dpi24.dtbo + enable_dpi_lcd + dpi_group/dpi_mode の代替)
+dtoverlay=vc4-kms-dpi-generic
+
+# --- パネルタイミング (元の hdmi_timings=640 0 41 40 41 480 0 18 9 18 ... 24000000 から変換) ---
+dtparam=hactive=640,hfp=41,hsync=40,hbp=41
+dtparam=vactive=480,vfp=18,vsync=9,vbp=18
+dtparam=clock-frequency=24000000
+
+# --- カラーフォーマット ---
+# GPi Case 2は18bit RGB666 (24本DPIピンにパディング)
+dtparam=rgb666-padhi
+
+# --- 同期極性 ---
+# 元の設定では正極性 (active high) = KMSデフォルト
+# 映像が乱れる場合はまず hsync-invert のみ試し、
+# 改善しなければ vsync-invert に切り替える (両方同時は最終手段):
+#dtparam=hsync-invert
+#dtparam=vsync-invert
+
+# --- ピクセルクロック極性 ---
+# 画面にノイズが出る場合に試す:
+#dtparam=pixclk-invert
+
+# --- PWMオーディオ ---
+# GPIO 18/19 は rgb666-padhi (GPIO 0-9,12-17,20-25) と競合しない
+# GPi Case 2のスピーカーに出力するため audremap で PWM を GPIO 18/19 に割り当て
+# 動作しない場合は dtparam=audio=on のみ残して audremap 行をコメントアウト
+dtoverlay=audremap,pins_18_19
+
+# --- CM5ではxHCIが標準。dwc2不要 ---
+
+# --- 全モデル共通 ---
+[all]
+# KMS (CM5) では無効だが、fkms (Pi4/CM4) では有効。後方互換のため残す
+overscan_scale=1
+
+# --- 表示回転 ---
+# KMSでは display_rotate は無効。回転が必要な場合は:
+#   コンソール: /boot/cmdline.txt に video=DPI-1:640x480@60,rotate=0
+#   X11: xrandr --output DPI-1 --rotate normal
+#   Wayland: wlr-randr 等で設定

@@ -6,7 +6,7 @@
 #   - レガシーDPI設定 → KMSベースの vc4-kms-dpi-generic オーバーレイに置換
 #   - 旧dpi24.dtbo → 不使用（RP1のpinctrl非対応のため）
 #   - dwc2 → CM5ではxHCIが標準、省略
-#   - PWMオーディオ → CM5未対応、一旦無効
+#   - PWMオーディオ → audremap で GPIO 18/19 に割り当て (LCD非使用ピン)
 #
 # 元のLCDタイミング (hdmi_timings から変換):
 #   640x480 @ ~60Hz, pixel clock 24MHz
@@ -30,8 +30,8 @@
 
 # --- 基本設定 (全モデル暗黙の [all]) ---
 
-# オーディオ無効 (CM5ではPWMオーディオ非対応)
-dtparam=audio=off
+# オーディオ有効 (Pi4: 標準PWM, CM5: audremap経由)
+dtparam=audio=on
 
 # --- Pi 4 / CM4 セクション (既存互換性維持) ---
 [pi4]
@@ -67,6 +67,12 @@ dtparam=rgb666-padhi
 # --- ピクセルクロック極性 ---
 # 画面にノイズが出る場合に試す:
 #dtparam=pixclk-invert
+
+# --- PWMオーディオ ---
+# GPIO 18/19 は rgb666-padhi (GPIO 0-9,12-17,20-25) と競合しない
+# GPi Case 2のスピーカーに出力するため audremap で PWM を GPIO 18/19 に割り当て
+# 動作しない場合は dtparam=audio=on のみ残して audremap 行をコメントアウト
+dtoverlay=audremap,pins_18_19
 
 # --- CM5ではxHCIが標準。dwc2不要 ---
 
