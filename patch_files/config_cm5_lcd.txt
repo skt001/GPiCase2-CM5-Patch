@@ -5,7 +5,7 @@
 # 移植方針:
 #   - レガシーDPI設定 → KMSベースの vc4-kms-dpi-generic オーバーレイに置換
 #   - 旧dpi24.dtbo → 不使用（RP1のpinctrl非対応のため）
-#   - dwc2 → CM5ではxHCIが標準、省略
+#   - dwc2 → CM5にもDWC2コントローラ存在 (RP1 xHCIとは別系統)
 #   - PWMオーディオ → audremap で GPIO 18/19 に割り当て (LCD非使用ピン)
 #
 # 元のLCDタイミング (hdmi_timings から変換):
@@ -70,11 +70,15 @@ dtparam=rgb666-padhi
 
 # --- PWMオーディオ ---
 # GPIO 18/19 は rgb666-padhi (GPIO 0-9,12-17,20-25) と競合しない
-# GPi Case 2のスピーカーに出力するため audremap で PWM を GPIO 18/19 に割り当て
-# 動作しない場合は dtparam=audio=on のみ残して audremap 行をコメントアウト
+# GPi Case 2のスピーカーはキャリアボード上のアンプ経由でGPIO PWMから駆動 (実機確認済み)
+# DWC2経由のUSBオーディオ (Generalplus 1b3f:2008) も認識されるが、スピーカーには非接続
 dtoverlay=audremap,pins_18_19
 
-# --- CM5ではxHCIが標準。dwc2不要 ---
+# --- USB OTG (DWC2) ---
+# CM5にもDWC2コントローラが存在 (RP1 xHCIとは別系統)
+# GPi Case 2の内蔵パッド・USBハブはUSB 2.0 OTG経由で接続されている
+# ホストモードで有効化することでパッド・USBオーディオ等を認識する
+dtoverlay=dwc2,dr_mode=host
 
 # --- 全モデル共通 ---
 [all]
