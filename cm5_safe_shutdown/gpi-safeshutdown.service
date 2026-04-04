@@ -1,0 +1,16 @@
+[Unit]
+Description=RetroFlag GPi Case 2 Safe Shutdown
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/RetroFlag/SafeShutdown.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gpi-safeshutdown
+
+[Install]
+WantedBy=multi-user.target
