@@ -15,6 +15,8 @@
 |---|---|
 | `cm5_boot_configs/` | CM5の起動/表示設定テンプレート（LCD/HDMI、英日コメント対応） |
 | `cm5_safe_shutdown/` | SafeShutdown Pythonスクリプト、systemdサービス、インストールスクリプト |
+| `simple-dmg/` | EmulationStationテーマとインストールヘルパー、フォント準備サポート |
+| `stereo_downsample_fix/` | ステレオダウンサンプルからモノへの修正用 ALSA プロファイル切り替え |
 
 ## クイックスタート
 
@@ -31,6 +33,18 @@
 
 - [SafeShutdown Guide (EN)](cm5_safe_shutdown/README.md)
 - [SafeShutdown Guide (JA)](cm5_safe_shutdown/README_ja.md)
+
+### 3) テーマを導入する（任意）
+
+`simple-dmg` の README を参照してください。
+
+- [Theme Setup](simple-dmg/README.md)
+
+### 4) オーディオ修正を適用する（任意）
+
+`stereo_downsample_fix` の README を参照してください。
+
+- [Audio Fix Guide](stereo_downsample_fix/README.md)
 
 ## 推奨セットアップ手順
 

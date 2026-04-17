@@ -4,10 +4,7 @@
 
 > **⚠️ WIP (Work In Progress): CM5 support is experimental. No guarantees.**
 
-This repository contains two CM5-focused components for RetroFlag GPi Case 2:
-
-1. Boot/display configuration files for CM5
-2. Safe shutdown scripts and installer for CM5
+This repository contains patches and utilities for RetroFlag GPi Case 2 with Raspberry Pi CM5 support.
 
 ## Repository Structure
 
@@ -15,6 +12,8 @@ This repository contains two CM5-focused components for RetroFlag GPi Case 2:
 |---|---|
 | `cm5_boot_configs/` | CM5 boot/display config templates (LCD and HDMI, English/Japanese comments) |
 | `cm5_safe_shutdown/` | Safe shutdown Python script, systemd service, and installer script |
+| `simple-dmg/` | EmulationStation theme with install helper and optional font support |
+| `stereo_downsample_fix/` | ALSA profile switch for stereo-downsample-to-mono fix |
 
 ## Quick Start
 
@@ -31,6 +30,18 @@ Go to `cm5_safe_shutdown` and follow the guide:
 
 - [SafeShutdown Guide (EN)](cm5_safe_shutdown/README.md)
 - [SafeShutdown Guide (JA)](cm5_safe_shutdown/README_ja.md)
+
+### 3) Install the GNOME-style theme (optional)
+
+Go to `simple-dmg` and read the theme instructions:
+
+- [Theme Setup](simple-dmg/README.md)
+
+### 4) Apply audio profile fix (optional)
+
+Go to `stereo_downsample_fix` for ALSA profile switching:
+
+- [Audio Fix Guide](stereo_downsample_fix/README.md)
 
 ## Suggested Setup Flow
 
