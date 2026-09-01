@@ -1,0 +1,61 @@
+# GPi Case 2 - HDMI mode (CM4 / CM5 common)
+# ============================================================
+# Purpose: Use HDMI output (built-in GPi Case 2 LCD is not used)
+#          for CM4 (Bookworm 64bit) and CM5.
+#
+# Porting policy:
+#   - Use KMS on Bookworm 64bit for both CM4 and CM5.
+#   - [pi4] switches from vc4-fkms-v3d to vc4-kms-v3d.
+#   - [cm5] keeps vc4-kms-v3d-pi5.
+#   - hdmi_group / hdmi_mode / hdmi_force_hotplug / hdmi_drive are ignored under KMS.
+#   - If HDMI resolution must be fixed, use video= in cmdline.txt.
+#   - dwc2 is common for both CM4 and CM5.
+#
+# If you need a fixed resolution under KMS, add to /boot/cmdline.txt:
+#   video=HDMI-A-1:1920x1080@60
+# or any preferred mode:
+#   video=HDMI-A-1:1280x720@60
+# ============================================================
+
+# --- Common settings (all models) ---
+
+# Under KMS, the following legacy options are ignored on CM4 Bookworm and CM5.
+# They are kept only for compatibility with older config.txt expectations.
+# Uncomment if you want a default "safe" mode, but KMS may still ignore it.
+#hdmi_safe=1
+
+disable_overscan=1
+
+# hdmi_force_hotplug: ignored under KMS. kept for legacy compatibility.
+hdmi_force_hotplug=1
+
+# hdmi_group / hdmi_mode: ignored under KMS. use cmdline.txt video= for fixed resolution.
+hdmi_group=1
+hdmi_mode=69
+
+# hdmi_drive: ignored under KMS. kept for legacy compatibility.
+hdmi_drive=2
+
+dtparam=audio=on
+
+# --- CM4 section ---
+[pi4]
+# Bookworm 64bit uses vc4-kms-v3d (fkms is removed in Bookworm).
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+
+# USB OTG (DWC2): internal pad / USB hub
+dtoverlay=dwc2,dr_mode=host
+
+# --- CM5 section ---
+[cm5]
+# KMS driver for Pi5 generation.
+# HDMI output is detected via EDID.
+dtoverlay=vc4-kms-v3d-pi5
+
+# --- USB OTG (DWC2) ---
+dtoverlay=dwc2,dr_mode=host
+
+# --- All models ---
+[all]
+overscan_scale=1

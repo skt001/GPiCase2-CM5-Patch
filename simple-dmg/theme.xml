@@ -1,0 +1,71 @@
+<theme>
+  <formatVersion>6</formatVersion>
+
+  <variables>
+    <clrBg>F0E080FF</clrBg>
+    <clrText>403000FF</clrText>
+    <clrSelectedText>D0C050FF</clrSelectedText>
+    <clrSelectedBar>907820FF</clrSelectedBar>
+    <fontMain>./assets/fonts/misaki_gothic.ttf</fontMain>
+  </variables>
+
+  <view name="system">
+    <image name="background">
+      <path>./assets/bg.png</path>
+    </image>
+
+    <carousel name="systemcarousel">
+      <color>${clrSelectedBar}</color>
+    </carousel>
+
+    <text name="logoText">
+      <color>${clrText}</color>
+      <fontPath>${fontMain}</fontPath>
+      <forceUppercase>false</forceUppercase>
+    </text>
+
+    <text name="systemInfo">
+      <color>${clrSelectedText}</color>
+      <fontPath>${fontMain}</fontPath>
+    </text>
+  </view>
+
+  <view name="basic, detailed, video, grid">
+
+    <image name="background">
+      <path>./assets/bg.png</path>
+    </image>
+
+    <image name="logo">
+      <visible>false</visible>
+    </image>
+
+    <text name="logoText">
+      <visible>false</visible>
+    </text>
+
+    <helpsystem name="help">
+      <textColor>00000000</textColor>
+      <iconColor>00000000</iconColor>
+      <pos>1.2 1.2</pos>
+    </helpsystem>
+
+    <textlist name="gamelist">
+      <pos>0.04 0.08</pos>
+      <size>0.92 0.84</size>
+      <alignment>left</alignment>
+      <horizontalMargin>0.035</horizontalMargin>
+      <fontPath>${fontMain}</fontPath>
+      <fontSize>0.060</fontSize>
+      <lineSpacing>1.12</lineSpacing>
+      <primaryColor>${clrText}</primaryColor>
+      <secondaryColor>${clrText}</secondaryColor>
+      <selectedColor>${clrSelectedText}</selectedColor>
+      <selectorColor>${clrSelectedBar}</selectorColor>
+      <selectorHeight>0.088</selectorHeight>
+      <forceUppercase>false</forceUppercase>
+      <zIndex>20</zIndex>
+    </textlist>
+  </view>
+
+</theme>

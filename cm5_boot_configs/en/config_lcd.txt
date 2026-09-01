@@ -1,0 +1,105 @@
+# GPi Case 2 - LCD mode (CM4 / CM5 common)
+# ============================================================
+# Purpose: Display on the built-in GPi Case 2 LCD (640x480 DPI)
+#          for CM4 (Bookworm 64bit) and CM5.
+#
+# Porting policy:
+#   - Use KMS on Bookworm 64bit for both CM4 and CM5.
+#   - [pi4] switches from vc4-fkms-v3d to vc4-kms-v3d.
+#   - [pi4] adds the same DPI LCD overlay used by CM5: vc4-kms-dpi-generic.
+#   - [cm5] keeps vc4-kms-v3d-pi5 for Pi5 generation KMS.
+#   - dwc2 is common for both CM4 and CM5.
+#   - PWM audio uses audremap on GPIO 18/19, which does not conflict with RGB666 pins.
+#
+# Original LCD timing (converted from hdmi_timings):
+#   640x480 @ ~60Hz, pixel clock 24MHz
+#   H: active=640, fp=41, sync=40, bp=41 (total=762)
+#   V: active=480, fp=18, sync=9, bp=18 (total=525)
+#   Sync polarity: positive (active high)
+#
+# Original DPI format:
+#   dpi_output_format=0x00016 -> 18-bit RGB666 with padded output enable pins
+#   dpi24.dtbo uses 24 GPIO pins for RGB666 padding.
+#   Equivalent for KMS: rgb666-padhi.
+#
+# Troubleshooting:
+#   If no video appears, try the following in order:
+#   1. Check dmesg for dpi/pinctrl/drm errors.
+#   2. Change rgb666-padhi to rgb888.
+#   3. Enable hsync-invert only; if that does not help, switch to vsync-invert.
+#   4. If noise appears, try pixclk-invert.
+#   5. Fine-tune clock-frequency (23500000–25000000).
+# ============================================================
+
+# --- Common settings (all models) ---
+dtparam=audio=on
+
+# --- CM4 section ---
+[pi4]
+# Bookworm 64bit uses vc4-kms-v3d (fkms is removed in Bookworm).
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+
+# DPI LCD output (same settings as CM5 on KMS)
+dtoverlay=vc4-kms-dpi-generic
+dtparam=hactive=640,hfp=41,hsync=40,hbp=41
+dtparam=vactive=480,vfp=18,vsync=9,vbp=18
+dtparam=clock-frequency=24000000
+dtparam=rgb666-padhi
+# If the image is wrong, try hsync-invert only first; if it does not improve, switch to vsync-invert.
+#dtparam=hsync-invert
+#dtparam=vsync-invert
+# If noise appears:
+#dtparam=pixclk-invert
+
+# PWM audio (GPIO 18/19 do not conflict with rgb666-padhi pins)
+dtoverlay=audremap,pins_18_19
+
+# USB OTG (DWC2): internal pad / USB hub
+dtoverlay=dwc2,dr_mode=host
+
+# --- CM5 section ---
+[cm5]
+# KMS driver for Pi5 generation.
+dtoverlay=vc4-kms-v3d-pi5
+
+# DPI LCD output: vc4-kms-dpi-generic overlay
+# (replaces old dpi24.dtbo + enable_dpi_lcd + dpi_group/dpi_mode)
+dtoverlay=vc4-kms-dpi-generic
+
+# --- Panel timing ---
+dtparam=hactive=640,hfp=41,hsync=40,hbp=41
+dtparam=vactive=480,vfp=18,vsync=9,vbp=18
+dtparam=clock-frequency=24000000
+
+# --- Color format ---
+# GPi Case 2 uses 18-bit RGB666 with padded output pins.
+dtparam=rgb666-padhi
+
+# --- Sync polarity ---
+# If the image is unstable, try hsync-invert only first; if needed, switch to vsync-invert.
+#dtparam=hsync-invert
+#dtparam=vsync-invert
+
+# --- Pixel clock polarity ---
+# If noise appears on the display, try:
+#dtparam=pixclk-invert
+
+# --- PWM audio ---
+# GPIO 18/19 do not conflict with rgb666-padhi pins.
+dtoverlay=audremap,pins_18_19
+
+# --- USB OTG (DWC2) ---
+# CM5 also has a DWC2 controller (separate from RP1 xHCI).
+dtoverlay=dwc2,dr_mode=host
+
+# --- All models ---
+[all]
+# overscan_scale is ignored under KMS. It remains only for compatibility with legacy fkms usage.
+overscan_scale=1
+
+# --- Display rotation ---
+# display_rotate is ignored under KMS. If rotation is required:
+#   Console: add video=DPI-1:640x480@60,rotate=0 to /boot/cmdline.txt
+#   X11: xrandr --output DPI-1 --rotate normal
+#   Wayland: use wlr-randr or equivalent

@@ -8,12 +8,14 @@
 
 | ファイル | 用途 |
 |---|---|
-| `ja/config_cm5_lcd.txt` | CM5 内蔵LCD表示モード（DPI 640x480）— 日本語コメント |
-| `ja/config_cm5_hdmi.txt` | CM5 HDMI出力モード — 日本語コメント |
-| `en/config_cm5_lcd.txt` | CM5 built-in LCD mode — English comments |
-| `en/config_cm5_hdmi.txt` | CM5 HDMI output mode — English comments |
+| `ja/config_lcd.txt` | CM4 / CM5 内蔵LCD表示モード（DPI 640x480）— 日本語コメント |
+| `ja/config_hdmi.txt` | CM4 / CM5 HDMI出力モード — 日本語コメント |
+| `en/config_lcd.txt` | CM4 / CM5 built-in LCD mode — English comments |
+| `en/config_hdmi.txt` | CM4 / CM5 HDMI output mode — English comments |
 
 言語を選び、用途に応じてどちらかを `/boot/firmware/config.txt` にコピーして使用します。
+
+> `ja/config_changes.md` には Bookworm 64bit / KMS への変更理由や差分メモがまとめられています。
 
 ## 初期セットアップ手順
 
@@ -28,10 +30,10 @@ PCでSDカードをマウントし、以下を設定します。
 
 ```bash
 # config.txt を差し替え（LCDモードの場合）
-cp ja/config_cm5_lcd.txt /boot/firmware/config.txt
+cp ja/config_lcd.txt /boot/firmware/config.txt
 
 # HDMIモードの場合はこちら
-# cp ja/config_cm5_hdmi.txt /boot/firmware/config.txt
+# cp ja/config_hdmi.txt /boot/firmware/config.txt
 
 # SSH有効化（空ファイルを配置）
 touch /boot/firmware/ssh
@@ -57,9 +59,20 @@ cat /sys/kernel/debug/gpio
 modetest -M vc4
 ```
 
+> 追記: HDMIモードはこのパッチセットで完全に動作検証されていません。HDMI出力は自己責任でご利用ください。
+
+> HDMI音声を利用する場合は、Raspberry Pi OS上で PulseAudio を削除してください。
+>
+> ```bash
+> sudo apt remove --purge pulseaudio
+> sudo reboot
+> ```
+>
+> Bookworm/KMS環境では PulseAudio が音声ルーティングの競合を引き起こす可能性があります。
+
 ### LCDモードのトラブルシューティング
 
-映像が出ない場合、`config_cm5_lcd.txt` 内のコメントを参考に以下を順番に試してください:
+映像が出ない場合、`config_lcd.txt` 内のコメントを参考に以下を順番に試してください:
 
 1. `rgb666-padhi` → `rgb888` に変更
 2. `hsync-invert` を有効化（コメント解除）

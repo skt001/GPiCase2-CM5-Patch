@@ -1,0 +1,65 @@
+# GPi Case 2 - HDMIモード (CM4 / CM5 共通)
+# ============================================================
+# 目的: HDMI出力を使用する (GPi Case 2の内蔵LCDは不使用)
+#       CM4 (Bookworm 64bit) / CM5 両対応
+#
+# 移植方針:
+#   - CM4/CM5ともにBookworm 64bitではKMSスタックに統一
+#   - [pi4]: vc4-fkms-v3d → vc4-kms-v3d (Bookwormでfkms廃止)
+#   - [cm5]: vc4-kms-v3d-pi5 (変更なし)
+#   - hdmi_group/hdmi_mode/hdmi_force_hotplug/hdmi_drive:
+#       KMS環境 (CM4 Bookworm / CM5) では完全に無視される。
+#       レガシー記述として残すが、CM4 Bookworm以降でも効果なし。
+#   - HDMI解像度固定が必要な場合は cmdline.txt の video= パラメータを使用
+#   - dwc2: CM4/CM5ともに共通設定
+#
+# 解像度を固定したい場合 (KMS環境共通):
+#   /boot/cmdline.txt に以下を追記:
+#     video=HDMI-A-1:1920x1080@60
+#   または任意の解像度:
+#     video=HDMI-A-1:1280x720@60
+# ============================================================
+
+# --- 基本設定 (全モデル共通) ---
+
+# KMS環境では下記レガシーオプションはすべて無視される (CM4 Bookworm / CM5 共通)
+# 参考: Bookworm以降でhdmi_group/hdmi_modeを使う場合はfkmsが必要だが、fkmsは廃止済み
+# uncomment if you get no picture on HDMI for a default "safe" mode
+#hdmi_safe=1
+
+disable_overscan=1
+
+# hdmi_force_hotplug: KMSでは無視。レガシー互換のため残す。
+hdmi_force_hotplug=1
+
+# hdmi_group/hdmi_mode: KMSでは無視。CM4 Bookworm以降も効果なし。
+# 解像度固定はcmdline.txtのvideo=パラメータを使用すること。
+hdmi_group=1
+hdmi_mode=69
+
+# hdmi_drive: KMSでは無視。レガシー互換のため残す。
+hdmi_drive=2
+
+dtparam=audio=on
+
+# --- CM4 セクション ---
+[pi4]
+# Bookworm 64bitではvc4-kms-v3d を使用 (fkmsはBookwormで廃止)
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+
+# USB OTG (DWC2): 内蔵パッド・USBハブ用
+dtoverlay=dwc2,dr_mode=host
+
+# --- CM5 セクション ---
+[cm5]
+# KMSドライバ (Pi5世代)
+# HDMI出力はEDIDから自動検出される
+dtoverlay=vc4-kms-v3d-pi5
+
+# --- USB OTG (DWC2) ---
+dtoverlay=dwc2,dr_mode=host
+
+# --- 全モデル共通 ---
+[all]
+overscan_scale=1

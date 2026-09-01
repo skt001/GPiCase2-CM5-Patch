@@ -17,7 +17,7 @@ apt-get install -y python3-gpiozero
 
 #Step 3) Copy scripts to target locations-------------------
 mkdir -p /opt/RetroFlag
-cp "$SCRIPT_DIR/retropie_SafeShutdown_gpi2.py" /opt/RetroFlag/SafeShutdown.py
+cp "$SCRIPT_DIR/retropie_safe_shutdown_gpi2.py" /opt/RetroFlag/SafeShutdown.py
 chmod 755 /opt/RetroFlag/SafeShutdown.py
 cp "$SCRIPT_DIR/gpi-safeshutdown.service" /etc/systemd/system/
 #-----------------------------------------------------------

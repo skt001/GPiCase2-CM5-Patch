@@ -8,12 +8,14 @@
 
 | File | Purpose |
 |---|---|
-| `en/config_cm5_lcd.txt` | CM5 built-in LCD mode (DPI 640x480) — English comments |
-| `en/config_cm5_hdmi.txt` | CM5 HDMI output mode — English comments |
-| `ja/config_cm5_lcd.txt` | CM5 built-in LCD mode — Japanese comments |
-| `ja/config_cm5_hdmi.txt` | CM5 HDMI output mode — Japanese comments |
+| `en/config_lcd.txt` | CM4 / CM5 built-in LCD mode (DPI 640x480) — English comments |
+| `en/config_hdmi.txt` | CM4 / CM5 HDMI output mode — English comments |
+| `ja/config_lcd.txt` | CM4 / CM5 built-in LCD mode — Japanese comments |
+| `ja/config_hdmi.txt` | CM4 / CM5 HDMI output mode — Japanese comments |
 
 Pick the language you prefer, then copy the appropriate file to `/boot/firmware/config.txt`.
+
+> See `ja/config_changes.md` for the Bookworm 64-bit / KMS change notes and the rationale behind the current config updates.
 
 ## Setup Guide
 
@@ -28,10 +30,10 @@ Mount the SD card on your PC and apply the config:
 
 ```bash
 # For LCD mode (built-in screen)
-cp en/config_cm5_lcd.txt /boot/firmware/config.txt
+cp en/config_lcd.txt /boot/firmware/config.txt
 
 # For HDMI mode (external monitor)
-# cp en/config_cm5_hdmi.txt /boot/firmware/config.txt
+# cp en/config_hdmi.txt /boot/firmware/config.txt
 
 # Enable SSH (create empty file)
 touch /boot/firmware/ssh
@@ -57,9 +59,20 @@ cat /sys/kernel/debug/gpio
 modetest -M vc4
 ```
 
+> Note: HDMI mode has not been fully validated in this patch set. Use HDMI output at your own risk.
+
+> If you need HDMI audio, remove PulseAudio on the Raspberry Pi OS image before booting:
+>
+> ```bash
+> sudo apt remove --purge pulseaudio
+> sudo reboot
+> ```
+>
+> This helps avoid audio routing conflicts on KMS-based Bookworm systems.
+
 ### LCD Troubleshooting
 
-If no video appears, refer to comments in `config_cm5_lcd.txt` and try in order:
+If no video appears, refer to comments in `config_lcd.txt` and try in order:
 
 1. Change `rgb666-padhi` → `rgb888`
 2. Uncomment `hsync-invert`

@@ -1,0 +1,107 @@
+# GPi Case 2 - LCDモード (CM4 / CM5 共通)
+# ============================================================
+# 目的: GPi Case 2の内蔵LCD (640x480 DPI) に表示する
+#       CM4 (Bookworm 64bit) / CM5 両対応
+#
+# 移植方針:
+#   - CM4/CM5ともにBookworm 64bitではKMSスタックに統一
+#   - [pi4]: vc4-fkms-v3d → vc4-kms-v3d (Bookwormでfkms廃止)
+#   - [pi4]: CM5と同じDPI LCDオーバーレイを追加 (vc4-kms-dpi-generic)
+#   - [cm5]: vc4-kms-v3d-pi5 (Pi5世代専用KMS、変更なし)
+#   - dwc2 → CM4/CM5ともにDWC2コントローラ存在、共通設定
+#   - PWMオーディオ → audremap で GPIO 18/19 に割り当て (LCD非使用ピン)
+#
+# 元のLCDタイミング (hdmi_timings から変換):
+#   640x480 @ ~60Hz, pixel clock 24MHz
+#   H: active=640, fp=41, sync=40, bp=41 (total=762)
+#   V: active=480, fp=18, sync=9, bp=18 (total=525)
+#   Sync polarity: positive (active high)
+#
+# 元のDPIフォーマット:
+#   dpi_output_format=0x00016 → 18bit RGB666, output_enable=GPIO
+#   dpi24.dtbo → 24本のGPIOピン使用 (RGB666を24ピンにパディング)
+#   → KMS相当: rgb666-padhi
+#
+# トラブルシューティング:
+#   映像が出ない場合の試行順序:
+#   1. SSHで dmesg | grep -E 'dpi|pinctrl|drm' を確認 (pinmuxエラー有無)
+#   2. rgb666-padhi → rgb888 に変更してみる
+#   3. hsync-invert のみ有効化 (改善しなければ vsync-invert に切替。両方同時は最終手段)
+#   4. ノイズがある場合 → pixclk-invert を試す
+#   5. clock-frequency を微調整 (23500000～25000000)
+# ============================================================
+
+# --- 基本設定 (全モデル共通) ---
+dtparam=audio=on
+
+# --- CM4 セクション ---
+[pi4]
+# Bookworm 64bitではvc4-kms-v3d を使用 (fkmsはBookwormで廃止)
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+
+# DPI LCD出力 (CM5と同一設定: KMSベース)
+dtoverlay=vc4-kms-dpi-generic
+dtparam=hactive=640,hfp=41,hsync=40,hbp=41
+dtparam=vactive=480,vfp=18,vsync=9,vbp=18
+dtparam=clock-frequency=24000000
+dtparam=rgb666-padhi
+# 映像が乱れる場合: hsync-invert のみ試し、改善しなければ vsync-invert に切替
+#dtparam=hsync-invert
+#dtparam=vsync-invert
+# ノイズがある場合:
+#dtparam=pixclk-invert
+
+# PWMオーディオ (GPIO 18/19 はrgb666-padhi使用ピンと非競合)
+dtoverlay=audremap,pins_18_19
+
+# USB OTG (DWC2): 内蔵パッド・USBハブ用
+dtoverlay=dwc2,dr_mode=host
+
+# --- CM5 セクション ---
+[cm5]
+# KMSドライバ (Pi5世代)
+dtoverlay=vc4-kms-v3d-pi5
+
+# DPI LCD出力: vc4-kms-dpi-generic オーバーレイ
+# (旧 dpi24.dtbo + enable_dpi_lcd + dpi_group/dpi_mode の代替)
+dtoverlay=vc4-kms-dpi-generic
+
+# --- パネルタイミング (元の hdmi_timings=640 0 41 40 41 480 0 18 9 18 ... 24000000 から変換) ---
+dtparam=hactive=640,hfp=41,hsync=40,hbp=41
+dtparam=vactive=480,vfp=18,vsync=9,vbp=18
+dtparam=clock-frequency=24000000
+
+# --- カラーフォーマット ---
+# GPi Case 2は18bit RGB666 (24本DPIピンにパディング)
+dtparam=rgb666-padhi
+
+# --- 同期極性 ---
+# 映像が乱れる場合はまず hsync-invert のみ試し、
+# 改善しなければ vsync-invert に切り替える (両方同時は最終手段):
+#dtparam=hsync-invert
+#dtparam=vsync-invert
+
+# --- ピクセルクロック極性 ---
+# 画面にノイズが出る場合に試す:
+#dtparam=pixclk-invert
+
+# --- PWMオーディオ ---
+# GPIO 18/19 は rgb666-padhi (GPIO 0-9,12-17,20-25) と競合しない
+dtoverlay=audremap,pins_18_19
+
+# --- USB OTG (DWC2) ---
+# CM5にもDWC2コントローラが存在 (RP1 xHCIとは別系統)
+dtoverlay=dwc2,dr_mode=host
+
+# --- 全モデル共通 ---
+[all]
+# overscan_scale: KMSでは無効。レガシーfkms向けの記述だったが、
+# KMS統一後は実質無意味。互換のため残す。
+overscan_scale=1
+
+# --- 表示回転 ---
+# KMSでは display_rotate は無効。回転が必要な場合は:
+#   コンソール: /boot/cmdline.txt に video=DPI-1:640x480@60,rotate=0
+#   X11: xrandr --output DPI-1 --rotate normal
+#   Wayland: wlr-randr 等で設定

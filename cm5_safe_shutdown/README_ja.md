@@ -2,11 +2,11 @@
 
 **[English version](README.md)**
 
-RetroFlag GPi Case 2 のセーフシャットダウンスクリプトを Raspberry Pi CM4 から CM5 へ移植したもの。
+RetroFlag GPi Case 2 のセーフシャットダウンスクリプトを Raspberry Pi CM4 から CM5 へ移植したものです。本版は現行の 64-bit Raspberry Pi OS 環境および CM5 ベースの GPi Case 2 向けに最適化されています。
 
 ## 変更内容（CM4 → CM5）
 
-### retropie_SafeShutdown_gpi2.py
+### retropie_safe_shutdown_gpi2.py
 
 | 項目 | CM4（オリジナル） | CM5（本版） |
 |------|-------------------|-------------|
@@ -63,7 +63,7 @@ sudo bash retropie_install_gpi2.sh
 スクリプトが以下を自動実行する：
 
 1. `python3-gpiozero` パッケージのインストール
-2. `retropie_SafeShutdown_gpi2.py` → `/opt/RetroFlag/SafeShutdown.py` にコピー
+2. `retropie_safe_shutdown_gpi2.py` → `/opt/RetroFlag/SafeShutdown.py` にコピー
 3. `gpi-safeshutdown.service` → `/etc/systemd/system/` にコピー
 4. systemd サービスの有効化
 5. 再起動
@@ -75,7 +75,7 @@ sudo apt-get update
 sudo apt-get install -y python3-gpiozero
 
 sudo mkdir -p /opt/RetroFlag
-sudo cp retropie_SafeShutdown_gpi2.py /opt/RetroFlag/SafeShutdown.py
+sudo cp retropie_safe_shutdown_gpi2.py /opt/RetroFlag/SafeShutdown.py
 sudo cp gpi-safeshutdown.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable gpi-safeshutdown.service
