@@ -71,6 +71,10 @@ copy_local_font_if_present() {
   local_font="${MISAKI_FONT_PATH:-$FONT_FILE}"
 
   if [[ -f "$local_font" ]]; then
+    if [[ "$local_font" -ef "$FONT_FILE" ]]; then
+      return 0
+    fi
+
     mkdir -p "$FONT_DIR"
     cp "$local_font" "$FONT_FILE"
     return 0
