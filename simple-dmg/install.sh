@@ -50,7 +50,7 @@ extract_font() {
     bsdtar -xf "$ZIP_FILE" -C "$TMP_DIR"
   else
     log "unzip or bsdtar is required."
-    exit 1
+    return 1
   fi
 
   mkdir -p "$FONT_DIR"
@@ -60,7 +60,7 @@ extract_font() {
 
   if [[ -z "$found" ]]; then
     log "misaki_gothic.ttf was not found inside the archive."
-    exit 1
+    return 1
   fi
 
   cp "$found" "$FONT_FILE"
